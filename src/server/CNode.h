@@ -33,6 +33,8 @@ namespace solusek
 		std::string Method, Path, QueryString, ProtocolVersion, Body;
 		int ParseErrorStatus;
 
+		void performEndpoint(MEndpoint *ep, const std::string &host);
+
 	public:
 		CNode(std::thread::id id, void *server, CNetHandlerSocket *socket);
 		~CNode();

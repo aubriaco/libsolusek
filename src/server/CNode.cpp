@@ -77,42 +77,7 @@ namespace solusek
 			MEndpoint *ep = server->getEndpoint(Path.c_str(), Method.c_str());
 			if (ep)
 			{
-				MRequest request(Body);
-				request.QueryString = QueryString;
-				request.Host = host;
-				request.Headers = &Headers;
-				if (IVarVal *h = getHeader("X-SSL-Client-CN"))
-					request.SSLClientCN = h->getVal();
-				if (IVarVal *h = getHeader("Cookie"))
-				{
-					std::string all = h->getVal();
-					std::size_t pos = 0;
-					while (pos < all.size())
-					{
-						std::size_t e = all.find(';', pos);
-						std::string item = all.substr(pos, e == std::string::npos ? std::string::npos : e - pos);
-						trim(item);
-						std::size_t eq = item.find('=');
-						if (eq != std::string::npos)
-						{
-							std::string name = item.substr(0, eq), value = item.substr(eq + 1);
-							if (name == "SolusekSID")
-								request.SID = value;
-							request.Cookies.push_back(MCookie(name, value));
-						}
-						if (e == std::string::npos)
-							break;
-						pos = e + 1;
-					}
-				}
-				try
-				{
-					writeResponse(ep->Callback(Server, request));
-				}
-				catch (...)
-				{
-					Log.print("Failed to write endpoint response.\n");
-				}
+				performEndpoint(ep, host);
 			}
 			else if ((ep = server->getStaticEndpoint(Path.c_str(), Method.c_str(), host.c_str())) != 0)
 			{
@@ -128,6 +93,10 @@ namespace solusek
 				{
 				}
 				delete ep;
+			}
+			else if ((ep = server->getEndpoint("*", "*")) != 0)
+			{
+				performEndpoint(ep, host);
 			}
 			else
 			{
@@ -165,6 +134,46 @@ namespace solusek
 		snprintf(elapsed, sizeof(elapsed), "Execution time: %ld\n", (long)(time(0) - start));
 		Log.print(elapsed);
 		dispose();
+	}
+
+	void CNode::performEndpoint(MEndpoint *ep, const std::string &host)
+	{
+		MRequest request(Body);
+		request.QueryString = QueryString;
+		request.Host = host;
+		request.Headers = &Headers;
+		if (IVarVal *h = getHeader("X-SSL-Client-CN"))
+			request.SSLClientCN = h->getVal();
+		if (IVarVal *h = getHeader("Cookie"))
+		{
+			std::string all = h->getVal();
+			std::size_t pos = 0;
+			while (pos < all.size())
+			{
+				std::size_t e = all.find(';', pos);
+				std::string item = all.substr(pos, e == std::string::npos ? std::string::npos : e - pos);
+				trim(item);
+				std::size_t eq = item.find('=');
+				if (eq != std::string::npos)
+				{
+					std::string name = item.substr(0, eq), value = item.substr(eq + 1);
+					if (name == "SolusekSID")
+						request.SID = value;
+					request.Cookies.push_back(MCookie(name, value));
+				}
+				if (e == std::string::npos)
+					break;
+				pos = e + 1;
+			}
+		}
+		try
+		{
+			writeResponse(ep->Callback(Server, request));
+		}
+		catch (...)
+		{
+			Log.print("Failed to write endpoint response.\n");
+		}
 	}
 
 	void CNode::writeString(const std::string &str)
