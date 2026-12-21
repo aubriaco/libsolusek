@@ -132,8 +132,6 @@ public:
 
 	bool isConnected();
 
-	SocketHandle getSocket() { return SID; }
-
 	unsigned int mChunkSize = 2048; // chunk data size
 	void readExact(void *data, size_t size);
 	void writeExact(const void *data, size_t size);
